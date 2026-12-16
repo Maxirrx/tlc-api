@@ -1,5 +1,6 @@
 import pytest
-from app.pricing import QuoteError, compute_quote, apply_promo
+
+from app.pricing import QuoteError, apply_promo, compute_quote
 
 
 def test_promo_team_12_yearly():
