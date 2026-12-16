@@ -29,3 +29,7 @@ pytest --cov=app
 | GET | /api/plans | Liste des plans |
 | GET | /api/plans/{code} | Détail d'un plan |
 | POST | /api/quote | Devis : `{"plan": "team", "seats": 12, "billing": "yearly"}` |
+
+
+## Workflow
+[![CI](https://github.com/Maxirrx/tlc-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Maxirrx/tlc-api/actions/workflows/ci.yml)
