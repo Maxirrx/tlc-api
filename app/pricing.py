@@ -9,7 +9,7 @@ PLANS: dict[str, dict] = {
     "education": {"code": "education", "name": "Education", "price_per_seat": 4.0, "max_seats": 500},
 }
 
-YEARLY_DISCOUNT = 0.20  # 15 % de remise pour un engagement annuel
+YEARLY_DISCOUNT = 0.15  # 15 % de remise pour un engagement annuel
 
 
 @dataclass(frozen=True)
