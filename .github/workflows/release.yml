@@ -1,9 +1,7 @@
 on:
   push:
     tags: v*
-  pull_request:
-  schedule:
-        - cron: "0 3 * * 1"
+  
  
 permissions:
   contents: read
