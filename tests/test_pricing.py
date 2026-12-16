@@ -24,6 +24,11 @@ def test_devis_arrondi_au_centime():
     assert q.yearly_total == 428.4
 
 
+def test_devis_education():
+    q = compute_quote("education", 30, billing="yearly")
+    assert q.yearly_total == 1224.0
+
+
 @pytest.mark.parametrize(
     "plan, seats, billing",
     [("gold", 1, "monthly"), ("starter", 0, "monthly"), ("starter", 11, "monthly"), ("team", 1, "weekly")],
@@ -31,7 +36,3 @@ def test_devis_arrondi_au_centime():
 def test_devis_invalide(plan, seats, billing):
     with pytest.raises(QuoteError):
         compute_quote(plan, seats, billing)
-
-def test_devis_education():
-    q = compute_quote("education", 30, billing="yearly")
-    assert q.yearly_total == 1224.0
