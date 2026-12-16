@@ -15,11 +15,12 @@ ENV APP_VERSION=${APP_VERSION} \
     PYTHONUNBUFFERED=1
 RUN useradd --create-home --uid 1000 tlc
 WORKDIR /srv/tlc-api
-COPY builder/build .
-COPY app .
-RUN su - tlc
+COPY --from=builder /opt/venv /opt/venv
+COPY app app
+USER tlc
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD python -c "import sys, urllib.request as u; \
     sys.exit(0 if u.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"
-RUN uvicorn app.main:app 
+
+ENTRYPOINT ["python", "-m", "uvicorn", "--host", "0.0.0.0", "app.main:app"]
