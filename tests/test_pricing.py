@@ -4,7 +4,7 @@ from app.pricing import PLANS, QuoteError, compute_quote
 
 
 def test_catalogue_contient_trois_plans():
-    assert set(PLANS) == {"starter", "team", "enterprise"}
+    assert set(PLANS) == {"starter", "team", "enterprise", "education"}
 
 
 def test_devis_mensuel_team():
@@ -31,3 +31,7 @@ def test_devis_arrondi_au_centime():
 def test_devis_invalide(plan, seats, billing):
     with pytest.raises(QuoteError):
         compute_quote(plan, seats, billing)
+
+def test_devis_education():
+    q = compute_quote("education", 30, billing="yearly")
+    assert q.yearly_total == 1224.0
