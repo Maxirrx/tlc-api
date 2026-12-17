@@ -4,7 +4,7 @@ on:
   
  
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   picore:
