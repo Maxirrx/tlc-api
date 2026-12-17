@@ -19,7 +19,6 @@ jobs:
   deploy-production:
     name: Déploiement production
     needs: build
-    if: github.ref_type == 'tag'
     runs-on: [self-hosted, tlc]
     environment:
       name: production
