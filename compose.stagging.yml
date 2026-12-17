@@ -1,0 +1,12 @@
+# Environnement de staging sur le poste qui héberge l'exécuteur auto-hébergé.
+# Variables attendues : IMAGE (ghcr.io/<organisation>/<depot>) et IMAGE_TAG.
+name: tlc-staging
+services:
+  api:
+    image: ${IMAGE:-ghcr.io/tlc-lyon/tlc-api}:${IMAGE_TAG:-latest}
+    container_name: tlc-api-staging
+    environment:
+      APP_ENV: staging
+    ports:
+      - "8081:8000"
+    restart: unless-stopped

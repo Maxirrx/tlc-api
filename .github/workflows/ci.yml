@@ -1,13 +1,13 @@
 name: CI
- 
+
 on:
   push:
     branches: [main]
   pull_request:
- 
+
 permissions:
   contents: read
- 
+
 jobs:
   lint:
     name: Lint
@@ -21,17 +21,17 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
- 
+
   test:
     name: Test Python ${{matrix.python-version}}
     runs-on: ubuntu-latest
     needs: lint
     strategy:
-      matrix: 
-        python-version: ["3.12","3.13"]
-        fail-fast: 
+      matrix:
+        python-version: ["3.12", "3.13"]
+        fail-fast:
           - false
-    steps: 
+    steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
@@ -39,23 +39,23 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - run: pytest --cov=app --cov-report=term --cov-report=xml --junitxml=rapport-tests.xml --cov-fail-under=80
-      - uses: actions/upload-artifact@v6 
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: rapports-python-${{matrix.python-version}}
           path: |
-           rapport-tests.xml
-  
+            rapport-tests.xml
+
   audit:
     name: "Audit des dépendances"
     runs-on: ubuntu-latest
     needs: lint
     strategy:
-      matrix: 
-        python-version: ["3.12","3.13"]
-        fail-fast: 
+      matrix:
+        python-version: ["3.12", "3.13"]
+        fail-fast:
           - false
-    steps: 
+    steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
@@ -65,7 +65,6 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: pip-audit -r requirements.txt
 
-      
   build:
     name: Image Docker
     needs: test
@@ -112,3 +111,80 @@ jobs:
           build-args: APP_VERSION=${{ steps.vars.outputs.image_tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy-staging:
+    name: Déploiement staging
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, tlc]
+    environment:
+      name: staging
+      url: http://localhost:8081/docs
+    permissions:
+      contents: read
+      packages: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - name: Connexion au registre
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GH_USER" --password-stdin
+      - name: Mise à jour du service
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+        run: |
+          docker compose -f compose.staging.yml pull
+          docker compose -f compose.staging.yml up -d --remove-orphans
+      - name: Test de fumée
+        run: |
+          for _ in $(seq 1 15); do
+            curl -fsS http://localhost:8081/health > health.json && break
+            sleep 2
+          done
+          cat health.json
+          deployed=$(grep -o '"version":"[^"]*"' health.json | cut -d '"' -f 4)
+          [[ "$deployed" == "${{ needs.build.outputs.image_tag }}" ]]
+
+  deploy-production:
+    name: Déploiement production
+    needs: build
+    if: github.ref == startsWith(github.ref, 'refs/tags/v')
+    runs-on: [self-hosted, tlc]
+    environment:
+      name: production
+      url: http://localhost:8080/docs
+    permissions:
+      contents: read
+      packages: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - name: Connexion au registre
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GH_USER" --password-stdin
+      - name: Mise à jour du service
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}
+          IMAGE_TAG: ${{ needs.build.outputs.image_tag }}
+        run: |
+          docker compose -f compose.production.yml pull
+          docker compose -f compose.production.yml up -d --remove-orphans
+      - name: Test de fumée
+        run: |
+          for _ in $(seq 1 15); do
+            curl -fsS http://localhost:8080/health > health.json && break
+            sleep 2
+          done
+          cat health.json
+          deployed=$(grep -o '"version":"[^"]*"' health.json | cut -d '"' -f 4)
+          [[ "$deployed" == "${{ needs.build.outputs.image_tag }}" ]]
+

@@ -1,0 +1,11 @@
+# Production, première version (étape 3, parties 3 et 4) : un seul conteneur sur le port 8080.
+name: tlc-production
+services:
+  api:
+    image: ${IMAGE:-ghcr.io/tlc-lyon/tlc-api}:${IMAGE_TAG:-latest}
+    container_name: tlc-api-production
+    environment:
+      APP_ENV: production
+    ports:
+      - "8080:8000"
+    restart: unless-stopped
