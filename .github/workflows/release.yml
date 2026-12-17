@@ -1,0 +1,20 @@
+on:
+  push:
+    tags: v*
+  
+ 
+permissions:
+  contents: read
+
+jobs:
+  picore:
+    name: release
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: softprops/action-gh-release@v2
+        with:
+            generate_release_notes: true
+        
+
+      
